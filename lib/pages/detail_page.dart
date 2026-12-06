@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import 'package:resepku/models/recipe.dart';
 import 'package:resepku/services/recipe_service.dart';
 import 'package:resepku/widgets/edit_recipe_dialog.dart';
+import 'package:resepku/widgets/recipe_hero.dart';
 
 class DetailPage extends StatefulWidget {
   const DetailPage({super.key, required this.recipe});
@@ -37,7 +38,6 @@ class _DetailPageState extends State<DetailPage> {
     }
   }
 
-  
   Future<void> _showEditDialog() async {
     final newName = await showDialog<String>(
       context: context,
@@ -160,25 +160,26 @@ class _DetailPageState extends State<DetailPage> {
             flexibleSpace: FlexibleSpaceBar(
               title: Text(
                 recipe.name,
-                style: const TextStyle(
-                  color: Colors.white,
-                  shadows: [Shadow(color: Colors.black54, blurRadius: 8)],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              background: RecipeHero(
+                recipeId: recipe.id, // tag sama dengan di daftar dan grid
+                child: CachedNetworkImage(
+                  imageUrl: recipe.image,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) {
+                    return const Center(child: CircularProgressIndicator());
+                  },
+                  errorWidget: (context, url, error) {
+                    return const Center(
+                      child: Icon(Icons.broken_image, size: 50),
+                    );
+                  },
                 ),
               ),
-              background: CachedNetworkImage(
-                imageUrl: recipe.image,
-                fit: BoxFit.cover,
-                placeholder: (context, url) {
-                  return const Center(child: CircularProgressIndicator());
-                },
-                errorWidget: (context, url, error) {
-                  return const Center(
-                    child: Icon(Icons.broken_image, size: 50),
-                  );
-                },
-              ),
             ),
-          ),
+          ), 
 
           // Informasi resep dan pengaturan porsi
           SliverToBoxAdapter(

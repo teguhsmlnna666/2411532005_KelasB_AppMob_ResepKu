@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/providers/settings_provider.dart';
+import 'package:resepku/services/auth_service.dart';
+
 class SettingsPage extends StatelessWidget {
   const SettingsPage({super.key});
 
@@ -56,6 +58,7 @@ class SettingsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     final settings = context.watch<SettingsProvider>();
     final favorite = context.watch<FavoriteProvider>();
+    final email = context.watch<AuthService>().currentEmail;
 
     return Scaffold(
       appBar: AppBar(
@@ -79,6 +82,7 @@ class SettingsPage extends StatelessWidget {
             onChanged: settings.setGrid,
           ),
           const Divider(),
+          
 
           // Fitur hapus semua favorit.
           ListTile(
@@ -102,6 +106,23 @@ class SettingsPage extends StatelessWidget {
             subtitle: Text(
               'Pilihan tetap ada walaupun aplikasi ditutup.',
             ),
+          ),
+          const Divider(),
+          ListTile(
+            leading: const Icon(Icons.account_circle_outlined),
+            title: Text(email ?? '-'),
+            subtitle: const Text('Akun yang sedang masuk'),
+          ),
+          ListTile(
+            leading: const Icon(Icons.logout),
+            title: const Text('Keluar'),
+            onTap: () {
+              final auth = context.read<AuthService>();
+              // Tutup semua halaman di atas AuthGate, lalu logout.
+              // AuthGate otomatis menampilkan LoginPage.
+              Navigator.of(context).popUntil((route) => route.isFirst);
+              auth.signOut();
+            },
           ),
         ],
       ),

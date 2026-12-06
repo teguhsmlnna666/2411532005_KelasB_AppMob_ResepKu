@@ -14,12 +14,10 @@ abstract interface class FavoriteStore {
 
 /// Implementasi FavoriteStore menggunakan SQLite.
 class FavoriteDatabase implements FavoriteStore {
-  FavoriteDatabase({DatabaseFactory? factory, String? path})
-      : _factory = factory ?? databaseFactorySqflitePlugin,
-        _path = path;
+  FavoriteDatabase({DatabaseFactory? factory, this._path})
+      : _factory = factory ?? databaseFactorySqflitePlugin;
 
   static const _table = 'favorites';
-
   /// Versi 1: id, name, data, saved_at.
   /// Versi 2: tambah kolom note.
   /// Versi 3: tambah kolom cooked_count.
