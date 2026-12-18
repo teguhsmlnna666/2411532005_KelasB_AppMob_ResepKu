@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/models/recipe.dart';
+import 'package:resepku/providers/favorite_provider.dart';
 import 'package:resepku/services/recipe_service.dart';
 import 'package:resepku/widgets/edit_recipe_dialog.dart';
 import 'package:resepku/widgets/recipe_hero.dart';
@@ -15,13 +16,45 @@ class DetailPage extends StatefulWidget {
   State<DetailPage> createState() => _DetailPageState();
 }
 
-class _DetailPageState extends State<DetailPage> {
+// SingleTickerProviderStateMixin: menyediakan ticker (vsync) untuk satu AnimationController
+class _DetailPageState extends State<DetailPage>
+    with SingleTickerProviderStateMixin {
   late int _servings;
+
+  // Latihan 2: animasi hati "meletup" 700 ms, skala 0 -> 1,2 dengan efek pegas
+  late final AnimationController _heartController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 700),
+  );
+  late final Animation<double> _heartScale = Tween<double>(begin: 0, end: 1.2)
+      .animate(CurvedAnimation(
+    parent: _heartController,
+    curve: Curves.elasticOut,
+    reverseCurve: Curves.easeIn, // saat menghilang tidak memantul
+  ));
 
   @override
   void initState() {
     super.initState();
     _servings = widget.recipe.servings;
+  }
+
+  @override
+  void dispose() {
+    _heartController.dispose(); // wajib: hentikan ticker saat halaman ditutup
+    super.dispose();
+  }
+
+  /// Ketuk dua kali foto: tambahkan ke favorit (tidak pernah menghapus),
+  /// lalu tampilkan hati putih yang meletup.
+  void _onDoubleTap() {
+    final favorites = context.read<FavoriteProvider>();
+    if (!favorites.isFavorite(widget.recipe)) {
+      favorites.toggle(widget.recipe);
+    }
+    _heartController.forward(from: 0).then((_) {
+      if (mounted) _heartController.reverse();
+    });
   }
 
   void _addServing() {
@@ -163,23 +196,50 @@ class _DetailPageState extends State<DetailPage> {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
-              background: RecipeHero(
-                recipeId: recipe.id, // tag sama dengan di daftar dan grid
-                child: CachedNetworkImage(
-                  imageUrl: recipe.image,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) {
-                    return const Center(child: CircularProgressIndicator());
-                  },
-                  errorWidget: (context, url, error) {
-                    return const Center(
-                      child: Icon(Icons.broken_image, size: 50),
-                    );
-                  },
+              // Latihan 2: ketuk dua kali foto -> favorit + hati meletup
+              background: GestureDetector(
+                onDoubleTap: _onDoubleTap,
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    RecipeHero(
+                      recipeId: recipe.id, // tag sama dengan di daftar dan grid
+                      child: CachedNetworkImage(
+                        imageUrl: recipe.image,
+                        fit: BoxFit.cover,
+                        placeholder: (context, url) {
+                          return const Center(
+                              child: CircularProgressIndicator());
+                        },
+                        errorWidget: (context, url, error) {
+                          return const Center(
+                            child: Icon(Icons.broken_image, size: 50),
+                          );
+                        },
+                      ),
+                    ),
+                    // Hati putih di tengah foto; IgnorePointer agar
+                    // tidak menghalangi ketukan ke GestureDetector
+                    Center(
+                      child: IgnorePointer(
+                        child: ScaleTransition(
+                          scale: _heartScale,
+                          child: const Icon(
+                            Icons.favorite,
+                            size: 96,
+                            color: Colors.white,
+                            shadows: [
+                              Shadow(blurRadius: 16, color: Colors.black45),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ), 
+          ),
 
           // Informasi resep dan pengaturan porsi
           SliverToBoxAdapter(

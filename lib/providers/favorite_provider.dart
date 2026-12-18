@@ -8,7 +8,8 @@ import 'package:resepku/models/recipe.dart';
 class FavoriteProvider extends ChangeNotifier {
   FavoriteProvider(this._store);
 
-  final FavoriteStore _store;
+  // Tidak final: diganti saat akun berganti (Latihan 3, Modul 10)
+  FavoriteStore _store;
   List<Favorite> _items = [];
 
   UnmodifiableListView<Favorite> get items =>
@@ -21,8 +22,21 @@ class FavoriteProvider extends ChangeNotifier {
 
   /// Mengisi memori dari penyimpanan saat aplikasi dibuka.
   Future<void> load() async {
-    _items = await _store.getAll();
+    final store = _store;
+    final items = await store.getAll();
+    // Jika akun sudah berganti selama menunggu, abaikan hasil lama
+    if (!identical(store, _store)) return;
+    _items = items;
     notifyListeners();
+  }
+
+  /// Mengganti penyimpanan (misalnya saat user login/logout), lalu memuat
+  /// favorit dari penyimpanan baru. Favorit akun sebelumnya langsung dikosongkan.
+  Future<void> switchStore(FavoriteStore store) async {
+    _store = store;
+    _items = [];
+    notifyListeners();
+    await load();
   }
 
   Future<void> toggle(Recipe recipe) async {

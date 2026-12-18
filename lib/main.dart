@@ -1,7 +1,9 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:resepku/data/favorite_database.dart';
+import 'package:resepku/data/firestore_favorite_store.dart';
 import 'package:resepku/firebase_options.dart';
 import 'package:resepku/pages/auth_gate.dart';
 import 'package:resepku/providers/favorite_provider.dart';
@@ -20,8 +22,16 @@ Future<void> main() async {
   );
 
   final settings = SettingsProvider();
-  final favorites = FavoriteProvider(FavoriteDatabase());
-  await Future.wait([settings.load(), favorites.load()]);
+  final localStore = FavoriteDatabase(); // dipakai saat belum login
+  final favorites = FavoriteProvider(localStore);
+  await settings.load();
+
+  // Latihan 3: favorit mengikuti akun. Setiap status login berubah,
+  FirebaseAuth.instance.authStateChanges().listen((user) {
+    favorites.switchStore(
+      user == null ? localStore : FirestoreFavoriteStore(user.uid),
+    );
+  });
 
   runApp(
     MultiProvider(

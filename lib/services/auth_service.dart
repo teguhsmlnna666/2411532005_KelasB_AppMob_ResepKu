@@ -12,6 +12,7 @@ abstract interface class AuthService {
   Future<void> signIn(String email, String password);
   Future<void> register(String email, String password);
   Future<void> signOut();
+  Future<void> sendPasswordReset(String email);
 }
 
 /// Error autentikasi dengan pesan yang siap ditampilkan kepada user.
@@ -60,6 +61,15 @@ class FirebaseAuthService implements AuthService {
 
   @override
   Future<void> signOut() => _auth.signOut();
+
+  @override
+  Future<void> sendPasswordReset(String email) async {
+    try {
+      await _auth.sendPasswordResetEmail(email: email);
+    } on FirebaseAuthException catch (e) {
+      throw AuthException(messageFor(e.code));
+    }
+  }
 
   /// Kode error Firebase -> pesan untuk user.
   static String messageFor(String code) {

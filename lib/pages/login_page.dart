@@ -52,6 +52,37 @@ class _LoginPageState extends State<LoginPage> {
     }
   }
 
+  Future<void> _resetPassword() async {
+    // Hanya email yang diperiksa; password boleh kosong
+    final emailError = _validateEmail(_emailController.text);
+    if (emailError != null) {
+      setState(() => _error = emailError);
+      return;
+    }
+
+    // Diambil sebelum await, agar context tidak dipakai setelah jeda async
+    final auth = context.read<AuthService>();
+    final messenger = ScaffoldMessenger.of(context);
+
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      await auth.sendPasswordReset(_emailController.text.trim());
+      // Pesan sengaja tidak memastikan email terdaftar (sama seperti invalid-credential)
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('Jika email terdaftar, tautan reset sudah dikirim.'),
+        ),
+      );
+    } on AuthException catch (e) {
+      if (mounted) setState(() => _error = e.message);
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
+
   String? _validateEmail(String? value) {
     final email = value?.trim() ?? '';
     if (email.isEmpty) return 'Email wajib diisi';
@@ -121,6 +152,14 @@ class _LoginPageState extends State<LoginPage> {
                       validator: _validatePassword,
                       onFieldSubmitted: (_) => _submit(),
                     ),
+                    if (!_isRegister)
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: TextButton(
+                          onPressed: _loading ? null : _resetPassword,
+                          child: const Text('Lupa password?'),
+                        ),
+                      ),
                     if (_error != null) ...[
                       const SizedBox(height: 12),
                       Text(
